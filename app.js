@@ -61,15 +61,15 @@ async function loadEntries() {
     'prefer-not-to-say': 'குறிப்பிட விருப்பமில்லை · Prefer not to say'
   };
   $('#entry-list').innerHTML = rows.map(({entry, game}) => `
-    <tr>
-      <td>${esc(entry.name)}</td>
-      <td>${esc(result.games[game] || game)}</td>
-      <td>${entry.category === 'junior' ? 'ஜூனியர் · Junior' : 'சீனியர் · Senior'}</td>
-      <td>${esc(entry.phone)}${entry.email ? `<br><small>${esc(entry.email)}</small>` : ''}</td>
-      <td>${esc(genderLabels[entry.gender] ?? '')}</td>
-      <td>${esc(entry.age)}</td>
-      <td>${esc(entry.parentName)}</td>
-      <td>${entry.termsAccepted === true ? 'ஆம் · Yes' : ''}</td>
+    <tr role="row">
+      <td role="cell" data-label="பெயர் · Name"><span>${esc(entry.name)}</span></td>
+      <td role="cell" data-label="போட்டி · Game"><span>${esc(result.games[game] || game)}</span></td>
+      <td role="cell" data-label="பிரிவு · Category"><span>${entry.category === 'junior' ? 'ஜூனியர் · Junior' : 'சீனியர் · Senior'}</span></td>
+      <td role="cell" data-label="தொடர்பு · Contact"><span>${esc(entry.phone)}${entry.email ? `<br><small>${esc(entry.email)}</small>` : ''}</span></td>
+      <td role="cell" data-label="பாலினம் · Gender"><span>${esc(genderLabels[entry.gender] ?? '')}</span></td>
+      <td role="cell" data-label="வயது · Age"><span>${esc(entry.age)}</span></td>
+      <td role="cell" data-label="தாய் / தந்தை · Parent"><span>${esc(entry.parentName)}</span></td>
+      <td role="cell" data-label="விதிமுறை ஒப்புதல் · Terms"><span>${entry.termsAccepted === true ? 'ஆம் · Yes' : ''}</span></td>
     </tr>
   `).join('');
   $('#empty-state').hidden = rows.length > 0;

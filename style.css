@@ -51,3 +51,72 @@
   margin-top: 4px;
   accent-color: var(--pine);
 }
+
+.category-options input:focus-visible + span {
+  outline: 2px solid #a47b32;
+}
+@media (max-width: 760px) {
+  .table-wrap table,
+  .table-wrap tbody {
+    display: block;
+  }
+  .table-wrap thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .table-wrap tbody tr {
+    display: block;
+    padding: 10px 14px;
+  }
+  .table-wrap tbody tr + tr {
+    border-top: 2px solid var(--line);
+  }
+  .table-wrap tbody td {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    gap: 12px;
+    padding: 8px 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    font-size: 12px;
+    line-height: 1.55;
+  }
+  .table-wrap tbody td::before {
+    content: attr(data-label);
+    color: var(--muted);
+    font-weight: 700;
+  }
+}
+@media (max-width: 560px) {
+  .site-head .head-link, .back-link, .logout-btn, .close-dash {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+  .close-dash {
+    justify-content: center;
+    min-width: 44px;
+    top: 6px;
+    right: 6px;
+  }
+  .registration-form input:not([type=checkbox]):not([type=radio]),
+  .registration-form select,
+  .dash-login input,
+  .dash-controls select {
+    font-size: 16px;
+  }
+  .registration-form select { min-width: 0; }
+  .game-option span, .terms-acknowledgment { min-height: 44px; }
+  .section-intro h2 { margin-bottom: 0; font-size: 34px; }
+  .register-section { padding-top: 28px; gap: 22px; }
+  .dash-top { padding-right: 38px; gap: 8px; flex-wrap: wrap; }
+  .dash-top h2 { font-size: 23px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .snow, .brand-mark, .ornament, .big-star { animation: none; }
+  .cta { transition: none; }
+}
