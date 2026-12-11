@@ -5,7 +5,6 @@ session_set_cookie_params(['httponly' => true, 'secure' => !empty($_SERVER['HTTP
 session_start();
 
 $action = $_GET['action'] ?? '';
-$showRegistration = ($_GET['step'] ?? '') === 'registration';
 $dataFile = __DIR__ . '/data/registrations.enc';
 $password = getenv('DASHBOARD_PASSWORD') ?: '';
 $encryptionSecret = getenv('REGISTRATION_ENCRYPTION_KEY') ?: '';
@@ -76,7 +75,7 @@ if (str_starts_with($action, 'api/')) {
             ? filter_var($rawAge, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => 120]])
             : false;
         $parentName = is_string($body['parentName'] ?? null) ? trim($body['parentName']) : '';
-        if (!in_array($gender, ['male', 'female', 'other', 'prefer-not-to-say'], true) ||
+        if (!in_array($gender, ['male', 'female'], true) ||
             $age === false || $parentName === '' || mb_strlen($parentName) > 100) {
             jsonResponse(['error'=>'பாலினம், வயது மற்றும் தாய் / தந்தை பெயரைச் சரிபார்க்கவும். Please check gender, age, and parent name.'], 400);
         }
@@ -138,42 +137,87 @@ if (str_starts_with($action, 'api/')) {
 <!doctype html>
 <html lang="ta"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0c352b"><title>MAGIZHMAN</title><link rel="icon" type="image/png" href="assets/church-logo.png"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@600;700;800&display=swap" rel="stylesheet"><link rel="stylesheet" href="style.css"></head>
 <body>
-<div class="snow" aria-hidden="true"></div><header class="site-head"><a class="brand" href="./"><img class="brand-logo" src="assets/church-logo.png" alt="" width="44" height="44"><span>MAGIZHMAN<small>CHRISTMAS GAMES · 2026</small></span></a><a class="head-link" href="?step=registration#register">பங்கேற்க · REGISTER <span>↗</span></a></header>
+<div class="snow" aria-hidden="true"></div><header class="site-head"><a class="brand" href="./"><img class="brand-logo" src="assets/church-logo.png" alt="" width="44" height="44"><span>MAGIZHMAN<small>CHRISTMAS GAMES · 2026</small></span></a><nav class="site-nav" aria-label="Site navigation">
+    <a class="head-link" href="#register">பதிவு <span lang="en">Register</span></a>
+    <a class="head-link header-dashboard admin-link" href="?dashboard=1">ஏற்பாட்டாளர் <span lang="en">Dashboard</span></a>
+</nav></header>
 <main id="home">
-<?php if (!$showRegistration): ?>
-<section class="hero">
+<section class="hero festival-hero">
     <div class="hero-copy">
-        <img class="church-logo event-church-logo" src="assets/church-logo.png" alt="CSI எல்லிஸ் நினைவு நூற்றாண்டு தேவாலயச் சின்னம்" width="88" height="88">
-        <h1 class="event-title">தேவணம்பாளையம் - <em>கிறிஸ்துமஸ் பெருவிழா - 2026</em></h1>
+        <div class="festival-identity">
+            <img class="church-logo event-church-logo" src="assets/church-logo.png" alt="CSI எல்லிஸ் நினைவு நூற்றாண்டு தேவாலயச் சின்னம்" width="88" height="88">
+            <time datetime="2026-12-25"><strong>25</strong><span>டிசம்பர்<br><span lang="en">DECEMBER 2026</span></span></time>
+        </div>
+        <h1 class="event-title"><span class="event-place">தேவணம்பாளையம்</span><em>கிறிஸ்துமஸ்<br>பெருவிழா 2026</em></h1>
         <div class="hero-text event-instructions">
             <p><strong>காங்கேயம் - தேவணம்பாளையம்</strong>, CSI எல்லிஸ் நினைவு நூற்றாண்டு தேவாலயத்தின் கிறிஸ்துமஸ் பெருவிழா டிசம்பர் மாதம் 25 ஆம் நாள் நடைபெறுவதை ஒட்டி நடைபெறும் தனிநபர் மற்றும் அறிவுசார் போட்டிகளுக்கான பதிவு படிவம்.</p>
             <p>ஆங்கிலம் அல்லது தமிழ் மொழியில் உங்கள் விபரங்களை பதிவுசெய்யலாம்.</p>
             <p><strong>போட்டிகள் குறித்து மேலும் விபரங்கள் அறிய தொடர்பு கொள்ளலாம். <a href="tel:+919620073200">9620073200</a> (பார்த்திபன்)</strong></p>
             <p>உங்கள் விருப்பத்தை பதிவு செய்ய, <strong lang="en">Next</strong> பட்டனை சொடுக்கவும்.</p>
         </div>
-        <a class="cta" href="?step=registration#register"><span class="next-label">அடுத்து · <b lang="en">Next</b></span><span aria-hidden="true">→</span></a>
+        <a class="cta" href="#register"><span class="next-label">அடுத்து · <b lang="en">Next</b></span><span aria-hidden="true">→</span></a>
     </div>
-<div class="hero-art" aria-label="Festive Christmas decorations"><div class="art-orbit orbit-one"></div><div class="art-orbit orbit-two"></div><div class="big-star">✦</div><div class="ornament ornament-red"><span></span></div><div class="ornament ornament-gold"><span></span></div><div class="ornament ornament-green"><span></span></div><div class="art-tag">மகிழ்ச்சி<br>நட்பு<br><b>கொண்டாட்டம்</b></div><div class="art-snow snow-a">✳</div><div class="art-snow snow-b">✦</div><div class="art-snow snow-c">✧</div><div class="art-ribbon"></div></div><div class="hero-footer"><span>டிசம்பர் 2026 · DECEMBER</span><span class="footer-line"></span><span>விளையாட்டு · மகிழ்ச்சி · ஒன்றிணைவு</span></div></section>
-<?php else: ?>
-<section class="register-section" id="register">
+    <div class="hero-art festival-art" aria-hidden="true">
+        <img src="assets/christmas-star.jpg" alt="" fetchpriority="high">
+        <span class="festival-glint">✦</span>
+    </div>
+</section>
+<section class="register-section festival-registration" id="register">
     <div class="section-intro">
-        <a class="back-link" href="./">← வழிமுறைகள் · Instructions</a>
         <h2>போட்டிப் பதிவு</h2>
+        <p>தேவணம்பாளையம் · 25 டிசம்பர் 2026</p>
+        <p>ஆங்கிலம் அல்லது தமிழ் மொழியில் உங்கள் விபரங்களை பதிவுசெய்யலாம்.</p>
+        <a class="registration-contact" href="tel:+919620073200">பார்த்திபன் · 9620073200</a>
     </div>
-    <div class="form-card"><div class="form-card-head"><div><span class="form-step">போட்டிப் பதிவு · REGISTRATION</span><h3>உங்கள் விவரங்களை உள்ளிடுங்கள்</h3></div><img class="church-logo" src="assets/church-logo.png" alt="CSI எல்லிஸ் நினைவு நூற்றாண்டு தேவாலயச் சின்னம்" width="56" height="56"></div><form id="registration-form" class="registration-form"><label for="entrant-name">பெயர் <span>Name</span></label><input id="entrant-name" name="name" type="text" maxlength="100" placeholder="உங்கள் பெயர் / Your name" required>
-        <label for="entrant-gender">போட்டியாளரின் பாலினம் <span>Participant gender</span></label>
-        <select id="entrant-gender" name="gender" required>
-            <option value="">தேர்ந்தெடுக்கவும் · Select</option>
-            <option value="male">ஆண் · Male</option>
-            <option value="female">பெண் · Female</option>
-            <option value="other">பிற · Other</option>
-            <option value="prefer-not-to-say">குறிப்பிட விருப்பமில்லை · Prefer not to say</option>
-        </select>
-        <label for="entrant-age">போட்டியாளரின் வயது <span>Participant age in years</span></label>
-        <input id="entrant-age" name="age" type="number" inputmode="numeric" min="1" max="120" step="1" required>
-        <label for="entrant-parent">போட்டியாளரின் தாய் / தந்தை பெயர் <span>Mother’s or father’s name</span></label>
-        <input id="entrant-parent" name="parentName" type="text" maxlength="100" required>
-        <label for="entrant-phone">தொலைபேசி எண் <span>Phone number</span></label><input id="entrant-phone" name="phone" type="tel" maxlength="30" placeholder="உங்கள் தொடர்பு எண் / Contact number" required><label for="entrant-email">மின்னஞ்சல் <span>Email · விருப்பத்தேர்வு / optional</span></label><input id="entrant-email" name="email" type="email" maxlength="150" placeholder="name@example.com"><fieldset><legend>பிரிவு <span>Category</span></legend><div class="category-options"><label><input type="radio" name="category" value="junior" required><span>ஜூனியர் <small>Junior</small></span></label><label><input type="radio" name="category" value="senior"><span>சீனியர் <small>Senior</small></span></label></div></fieldset><fieldset><legend>விளையாட்டுகள் <span>Games · ஒன்றுக்கு மேல் தேர்வு செய்யலாம் / select all that apply</span></legend><div id="game-options" class="game-options"><?php foreach (games() as $id => $game): ?><label class="game-option"><input type="checkbox" name="games[]" value="<?= htmlspecialchars((string)$id, ENT_QUOTES) ?>"><span><?= htmlspecialchars($game, ENT_QUOTES) ?></span></label><?php endforeach; ?></div></fieldset>
+    <div class="form-card"><div class="form-card-head"><div><h3>உங்கள் விவரங்கள்</h3></div><img class="church-logo" src="assets/church-logo.png" alt="CSI எல்லிஸ் நினைவு நூற்றாண்டு தேவாலயச் சின்னம்" width="56" height="56"></div>
+    <form id="registration-form" class="registration-form">
+        <div class="participant-fields">
+            <div class="participant-field">
+                <label for="entrant-name">பெயர் <span>Name</span></label>
+                <input id="entrant-name" name="name" type="text" autocomplete="name" maxlength="100" required>
+            </div>
+            <div class="participant-field">
+                <label for="entrant-phone">தொலைபேசி எண் <span>Phone number</span></label>
+                <input id="entrant-phone" name="phone" type="tel" autocomplete="tel" maxlength="30" required>
+            </div>
+            <fieldset class="participant-field participant-gender">
+                <legend>பாலினம் <span>Participant gender</span></legend>
+                <div class="category-options">
+                    <label><input type="radio" name="gender" value="male" required><span>ஆண் <small>Male</small></span></label>
+                    <label><input type="radio" name="gender" value="female"><span>பெண் <small>Female</small></span></label>
+                </div>
+            </fieldset>
+            <div class="participant-field">
+                <label for="entrant-age">போட்டியாளரின் வயது <span>Age in years</span></label>
+                <input id="entrant-age" name="age" type="number" placeholder="எ.கா. / E.g. 12" inputmode="numeric" min="1" max="120" step="1" required>
+            </div>
+            <div class="participant-field">
+                <label for="entrant-parent">போட்டியாளரின் தாய் / தந்தை பெயர் <span>Mother’s or father’s name</span></label>
+                <input id="entrant-parent" name="parentName" type="text" maxlength="100" required>
+            </div>
+            <div class="participant-field">
+                <label for="entrant-email">மின்னஞ்சல் <span>Email · விருப்பத்தேர்வு / optional</span></label>
+                <input id="entrant-email" name="email" type="email" autocomplete="email" maxlength="150">
+            </div>
+        </div>
+        <fieldset>
+            <legend>பிரிவு <span>Category</span></legend>
+            <div class="category-options">
+                <label><input type="radio" name="category" value="junior" required><span>ஜூனியர் <small>Junior</small></span></label>
+                <label><input type="radio" name="category" value="senior"><span>சீனியர் <small>Senior</small></span></label>
+            </div>
+        </fieldset>
+        <fieldset>
+            <legend>பங்குகொள்ள விரும்பும் போட்டி <span>Games · ஒன்றுக்கு மேல் தேர்வு செய்யலாம் / Select all that apply</span></legend>
+            <div id="game-options" class="game-options">
+                <?php foreach (games() as $id => $game): ?>
+                    <label class="game-option">
+                        <input type="checkbox" name="games[]" value="<?= htmlspecialchars((string)$id, ENT_QUOTES) ?>">
+                        <span><?= htmlspecialchars($game, ENT_QUOTES) ?></span>
+                    </label>
+                <?php endforeach; ?>
+            </div>
+        </fieldset>
         <fieldset class="terms">
             <legend>விதிமுறைகள் <span>Terms</span></legend>
             <p>இந்த படிவத்தை சமர்ப்பிப்பதன் மூலம், நீங்கள் பின்வரும் விதிமுறைகளை ஒப்புக்கொள்கிறீர்கள்:</p>
@@ -189,9 +233,9 @@ if (str_starts_with($action, 'api/')) {
                 நான் மேற்சொன்ன விதிமுறைகளை படித்து புரிந்துகொண்டேன்.
             </label>
         </fieldset>
-        <button class="cta submit-cta" type="submit">பதிவு செய்யுங்கள் · Register <span>→</span></button><div id="registration-status" class="registration-status" aria-live="polite"></div><p class="privacy-note">உங்கள் பதிவு விவரங்கள் போட்டி ஏற்பாட்டாளர்களுக்காக பாதுகாப்பாகச் சேமிக்கப்படும்.</p></form></div>
+        <button class="cta submit-cta" type="submit">பதிவு செய்யுங்கள் · Register <span>→</span></button><div id="registration-status" class="registration-status" aria-live="polite"></div><p class="privacy-note">உங்கள் பதிவு விவரங்கள் போட்டி ஏற்பாட்டாளர்களுக்காக பாதுகாப்பாகச் சேமிக்கப்படும்.</p></form>
+    </div>
 </section>
-<?php endif; ?>
 </main>
 <footer><a class="brand footer-brand" href="./"><img class="brand-logo" src="assets/church-logo.png" alt="" width="44" height="44"><span>MAGIZHMAN<small>CHRISTMAS GAMES · 2026</small></span></a><p>இந்த டிசம்பரில் மகிழ்ச்சியும் நட்பும் நிறையட்டும்.</p><a href="?dashboard=1" class="admin-link">ஏற்பாட்டாளர் பகுதி · Organizer dashboard</a></footer>
 <div id="dashboard" class="dash-overlay" hidden><div class="dash-box"><button class="close-dash" aria-label="Close dashboard">×</button><div class="dash-login"><div class="eyebrow"><span class="sparkle">✦</span> ஏற்பாட்டாளர் பகுதி · ORGANIZER ACCESS</div><h2>பதிவுகள் · Dashboard</h2><p>பதிவுகளைப் பார்க்க கடவுச்சொல்லை உள்ளிடுங்கள்.</p><form id="login-form"><label for="password">கடவுச்சொல் · Password</label><input id="password" type="password" autocomplete="current-password" required><button class="cta" type="submit">உள்நுழையுங்கள் · Sign in <span>→</span></button><div class="login-error" aria-live="polite"></div></form></div><div class="dash-content" hidden><div class="dash-top"><div><div class="eyebrow">ஏற்பாட்டாளர் DASHBOARD</div><h2>பதிவுகள் · Registrations</h2></div><button class="logout-btn">வெளியேறு · Sign out</button></div><div class="stats"><div class="stat"><span>மொத்தப் பதிவுகள் · PEOPLE</span><b id="total-count">0</b></div><div class="stat"><span>விளையாட்டுகள் · GAMES</span><b id="game-count">0</b></div><div class="stat"><span>ஜூனியர் / சீனியர்</span><b id="category-count">0 / 0</b></div></div><div class="dash-controls"><div><label for="game-filter">விளையாட்டு · Filter by game</label><select id="game-filter"><option value="">அனைத்தும் · All games</option></select></div><a class="cta export-btn" href="?action=api/export">CSV பதிவிறக்கம் · Download <span>↓</span></a></div><div class="table-wrap"><table role="table"><thead role="rowgroup"><tr role="row"><th>பெயர் · Name</th><th>விளையாட்டு · Game</th><th>பிரிவு · Category</th><th>தொடர்பு · Contact</th><th>பாலினம் · Gender</th><th>வயது · Age</th><th>தாய் / தந்தை பெயர் · Parent name</th><th>விதிமுறை ஒப்புதல் · Terms acknowledgment</th></tr></thead><tbody id="entry-list" role="rowgroup"></tbody></table><div id="empty-state" class="empty-state">இன்னும் பதிவுகள் இல்லை · No registrations yet.</div></div></div></div></div>

@@ -33,7 +33,12 @@ const overlay = $('#dashboard');
 const showDashboard = () => { overlay.hidden = false; document.body.classList.add('modal-open'); };
 const hideDashboard = () => { overlay.hidden = true; document.body.classList.remove('modal-open'); };
 if (new URLSearchParams(location.search).has('dashboard')) showDashboard();
-$('.admin-link').addEventListener('click', (event) => { event.preventDefault(); showDashboard(); });
+document.querySelectorAll('.admin-link').forEach((link) => {
+  link.addEventListener('click', (event) => {
+    event.preventDefault();
+    showDashboard();
+  });
+});
 $('.close-dash').addEventListener('click', hideDashboard);
 overlay.addEventListener('click', (event) => { if (event.target === overlay) hideDashboard(); });
 
