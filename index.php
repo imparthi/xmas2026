@@ -1,0 +1,91 @@
+<?php
+declare(strict_types=1);
+session_name('xmas_competition');
+session_set_cookie_params(['httponly' => true, 'secure' => !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off', 'samesite' => 'Strict', 'path' => '/']);
+session_start();
+
+$action = $_GET['action'] ?? '';
+$dataFile = __DIR__ . '/data/registrations.enc';
+$password = getenv('DASHBOARD_PASSWORD') ?: '';
+$encryptionSecret = getenv('REGISTRATION_ENCRYPTION_KEY') ?: '';
+
+function jsonResponse(array $value, int $status = 200): never {
+    http_response_code($status); header('Content-Type: application/json; charset=utf-8');
+    echo json_encode($value, JSON_UNESCAPED_UNICODE); exit;
+}
+function adminReady(): bool { return strlen(getenv('DASHBOARD_PASSWORD') ?: '') >= 12 && strlen(getenv('REGISTRATION_ENCRYPTION_KEY') ?: '') >= 32; }
+function requireAdmin(): void { if (empty($_SESSION['admin'])) jsonResponse(['error' => 'Sign in to view this dashboard.'], 401); }
+function readEntries(string $file): array {
+    if (!is_file($file)) return [];
+    $raw = file_get_contents($file); if ($raw === false || strlen($raw) < 28) return [];
+    $nonce = substr($raw, 0, 12); $tag = substr($raw, 12, 16); $cipher = substr($raw, 28);
+    $key = hash('sha256', getenv('REGISTRATION_ENCRYPTION_KEY') ?: '', true);
+    $plain = openssl_decrypt($cipher, 'aes-256-gcm', $key, OPENSSL_RAW_DATA, $nonce, $tag, 'xmas-registry-v1');
+    if ($plain === false) throw new RuntimeException('Could not decrypt saved registrations. Check REGISTRATION_ENCRYPTION_KEY.');
+    $entries = json_decode($plain, true); return is_array($entries) ? $entries : [];
+}
+function writeEntries(string $file, array $entries): void {
+    $dir = dirname($file); if (!is_dir($dir)) mkdir($dir, 0700, true);
+    $key = hash('sha256', getenv('REGISTRATION_ENCRYPTION_KEY') ?: '', true);
+    $nonce = random_bytes(12); $tag = '';
+    $cipher = openssl_encrypt(json_encode($entries, JSON_UNESCAPED_UNICODE), 'aes-256-gcm', $key, OPENSSL_RAW_DATA, $nonce, $tag, 'xmas-registry-v1');
+    if ($cipher === false) throw new RuntimeException('Could not encrypt registrations.');
+    $tmp = $file . '.tmp'; file_put_contents($tmp, $nonce . $tag . $cipher, LOCK_EX); chmod($tmp, 0600); rename($tmp, $file);
+}
+function games(): array { return require __DIR__ . '/games.php'; }
+function csvRows(string $contents): array {
+    $contents = preg_replace('/^\xEF\xBB\xBF/', '', $contents) ?? $contents;
+    $lines = preg_split('/\r\n|\n|\r/', trim($contents)); if (!$lines || count($lines) < 2) return [];
+    $headers = array_map(static fn($v) => strtolower(trim((string)$v)), str_getcsv(array_shift($lines)));
+    $find = static function(array $needles) use ($headers): int {
+        foreach ($headers as $i => $header) foreach ($needles as $needle) if (str_contains($header, $needle)) return $i;
+        return -1;
+    };
+    $name = $find(['name', 'participant', 'student']); $game = $find(['game', 'event', 'competition']); $category = $find(['category', 'division', 'junior/senior']);
+    if ($name < 0 || $game < 0 || $category < 0) throw new RuntimeException('CSV must include columns for name, game, and category.');
+    $phone = $find(['phone', 'mobile', 'contact']); $email = $find(['email', 'e-mail']); $result = [];
+    foreach ($lines as $line) {
+        if (trim($line) === '') continue; $cols = str_getcsv($line);
+        $entry = ['name'=>trim((string)($cols[$name] ?? '')), 'game'=>trim((string)($cols[$game] ?? '')), 'category'=>trim((string)($cols[$category] ?? '')), 'phone'=>$phone >= 0 ? trim((string)($cols[$phone] ?? '')) : '', 'email'=>$email >= 0 ? trim((string)($cols[$email] ?? '')) : ''];
+        if ($entry['name'] !== '' && $entry['game'] !== '' && $entry['category'] !== '') $result[] = $entry;
+    }
+    return $result;
+}
+if (str_starts_with($action, 'api/')) {
+    header('Cache-Control: no-store');
+    if ($action === 'api/login' && $_SERVER['REQUEST_METHOD'] === 'POST') {
+        if (!adminReady()) jsonResponse(['error'=>'Dashboard setup is incomplete. Set DASHBOARD_PASSWORD and REGISTRATION_ENCRYPTION_KEY.'], 503);
+        $body = json_decode(file_get_contents('php://input'), true) ?: [];
+        if (!hash_equals(getenv('DASHBOARD_PASSWORD'), (string)($body['password'] ?? ''))) { usleep(350000); jsonResponse(['error'=>'That password did not match.'], 401); }
+        session_regenerate_id(true); $_SESSION['admin'] = true; jsonResponse(['ok'=>true]);
+    }
+    if ($action === 'api/logout' && $_SERVER['REQUEST_METHOD'] === 'POST') { $_SESSION = []; session_destroy(); jsonResponse(['ok'=>true]); }
+    if ($action === 'api/register' && $_SERVER['REQUEST_METHOD'] === 'POST') {
+        if (!adminReady()) jsonResponse(['error'=>'Registration storage is not configured yet.'], 503);
+        $body = json_decode(file_get_contents('php://input'), true) ?: [];
+        $name = trim((string)($body['name'] ?? '')); $phone = trim((string)($body['phone'] ?? '')); $email = trim((string)($body['email'] ?? ''));
+        $category = trim((string)($body['category'] ?? '')); $selected = array_values(array_unique(array_map('strval', $body['games'] ?? [])));
+        if (mb_strlen($name) < 2 || mb_strlen($name) > 100 || mb_strlen($phone) < 6 || mb_strlen($phone) > 30 || ($email !== '' && !filter_var($email, FILTER_VALIDATE_EMAIL)) || !in_array($category, ['junior','senior'], true) || count($selected) < 1 || count($selected) > 8) jsonResponse(['error'=>'பெயர், தொலைபேசி எண், பிரிவு மற்றும் குறைந்தது ஒரு விளையாட்டைச் சரிபார்க்கவும்.'], 400);
+        foreach ($selected as $game) if (!array_key_exists($game, games())) jsonResponse(['error'=>'தேர்ந்தெடுக்கப்பட்ட விளையாட்டைச் சரிபார்க்கவும்.'], 400);
+        try { $entries = readEntries($dataFile); $entries[] = ['id'=>bin2hex(random_bytes(8)), 'name'=>$name, 'phone'=>$phone, 'email'=>$email, 'category'=>$category, 'games'=>$selected, 'createdAt'=>date(DATE_ATOM)]; writeEntries($dataFile, $entries); jsonResponse(['ok'=>true]); }
+        catch (Throwable $e) { jsonResponse(['error'=>'பதிவைச் சேமிக்க முடியவில்லை. மீண்டும் முயற்சிக்கவும்.'], 500); }
+    }
+    if ($action === 'api/entries') { requireAdmin(); try { jsonResponse(['entries'=>readEntries($dataFile),'games'=>games()]); } catch (Throwable $e) { jsonResponse(['error'=>$e->getMessage()], 500); } }
+    if ($action === 'api/export') {
+        requireAdmin(); try { $entries = readEntries($dataFile); } catch (Throwable $e) { jsonResponse(['error'=>$e->getMessage()], 500); }
+        $gameFilter = trim((string)($_GET['game'] ?? '')); if ($gameFilter !== '') $entries = array_values(array_filter($entries, static fn($e) => in_array($gameFilter, $e['games'], true)));
+        header('Content-Type: text/csv; charset=utf-8'); header('Content-Disposition: attachment; filename="xmas-registrations.csv"');
+        $out = fopen('php://output', 'w'); fputcsv($out, ['Name','Phone','Email','Category','Game','Registered at']); foreach ($entries as $entry) foreach ($entry['games'] as $game) { if ($gameFilter !== '' && $game !== $gameFilter) continue; fputcsv($out, [$entry['name'],$entry['phone'],$entry['email'],$entry['category'],games()[$game] ?? $game,$entry['createdAt'] ?? '']); } fclose($out); exit;
+    }
+    jsonResponse(['error'=>'Unknown action.'], 404);
+}
+?>
+<!doctype html>
+<html lang="ta"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0c352b"><title>Magiban Christmas Games 2026 · Registration</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@600;700;800&display=swap" rel="stylesheet"><link rel="stylesheet" href="style.css"></head>
+<body>
+<div class="snow" aria-hidden="true"></div><header class="site-head"><a class="brand" href="#home"><span class="brand-mark">✳</span><span>MAGI<span class="brand-light">BAN</span><small>CHRISTMAS GAMES · 2026</small></span></a><a class="head-link" href="#register">பங்கேற்க · REGISTER <span>↗</span></a></header>
+<main id="home"><section class="hero"><div class="hero-copy"><div class="eyebrow"><span class="sparkle">✦</span> கிறிஸ்துமஸ் போட்டி · CHRISTMAS COMPETITION</div><h1>நம்ம ஊரு<br><em>கொண்டாட்டம்!</em></h1><p class="hero-text">விளையாட்டு, திறமை, மகிழ்ச்சி — இந்த கிறிஸ்துமஸை ஒன்றாகக் கொண்டாடுவோம்! உங்களுக்குப் பிடித்த போட்டிகளில் பங்கேற்க இன்றே பதிவு செய்யுங்கள்.</p><a class="cta" href="#register">இப்போதே பதிவு · Register <span>↓</span></a><div class="hero-note"><span class="note-icon">❄</span><span>அனைவரும் வருக · Everyone is welcome</span></div></div><div class="hero-art" aria-label="Festive Christmas decorations"><div class="art-orbit orbit-one"></div><div class="art-orbit orbit-two"></div><div class="big-star">✦</div><div class="ornament ornament-red"><span></span></div><div class="ornament ornament-gold"><span></span></div><div class="ornament ornament-green"><span></span></div><div class="art-tag">மகிழ்ச்சி<br>நட்பு<br><b>கொண்டாட்டம்</b></div><div class="art-snow snow-a">✳</div><div class="art-snow snow-b">✦</div><div class="art-snow snow-c">✧</div><div class="art-ribbon"></div></div><div class="hero-footer"><span>டிசம்பர் 2026 · DECEMBER</span><span class="footer-line"></span><span>விளையாட்டு · மகிழ்ச்சி · ஒன்றிணைவு</span></div></section>
+<section class="register-section" id="register"><div class="section-intro"><div class="eyebrow"><span class="sparkle">✦</span> பங்கேற்க உங்கள் பெயரைப் பதிவு செய்யுங்கள்</div><h2>நானும் <em>வருகிறேன்!</em></h2><p>கீழே உள்ள படிவத்தை நிரப்பி பதிவு செய்யுங்கள். தமிழிலும் English-லும்த் தகவல்களை உள்ளிடலாம்.</p><div class="event-points"><span>✳ மகிழ்ச்சியான போட்டி</span><span>✳ பண்டிகை உற்சாகம்</span><span>✳ மறக்க முடியாத நினைவுகள்</span></div></div><div class="form-card"><div class="form-card-head"><div><span class="form-step">போட்டிப் பதிவு · REGISTRATION</span><h3>உங்கள் விவரங்களை உள்ளிடுங்கள்</h3></div><span class="form-holly">❋</span></div><form id="registration-form" class="registration-form"><label for="entrant-name">பெயர் <span>Name</span></label><input id="entrant-name" name="name" type="text" maxlength="100" placeholder="உங்கள் பெயர் / Your name" required><label for="entrant-phone">தொலைபேசி எண் <span>Phone number</span></label><input id="entrant-phone" name="phone" type="tel" maxlength="30" placeholder="உங்கள் தொடர்பு எண் / Contact number" required><label for="entrant-email">மின்னஞ்சல் <span>Email · விருப்பத்தேர்வு / optional</span></label><input id="entrant-email" name="email" type="email" maxlength="150" placeholder="name@example.com"><fieldset><legend>பிரிவு <span>Category</span></legend><div class="category-options"><label><input type="radio" name="category" value="junior" required><span>ஜூனியர் <small>Junior</small></span></label><label><input type="radio" name="category" value="senior"><span>சீனியர் <small>Senior</small></span></label></div></fieldset><fieldset><legend>விளையாட்டுகள் <span>Games · ஒன்றுக்கு மேல் தேர்வு செய்யலாம் / select all that apply</span></legend><div id="game-options" class="game-options"><?php foreach (games() as $id => $game): ?><label class="game-option"><input type="checkbox" name="games[]" value="<?= htmlspecialchars((string)$id, ENT_QUOTES) ?>"><span><?= htmlspecialchars($game, ENT_QUOTES) ?></span></label><?php endforeach; ?></div></fieldset><button class="cta submit-cta" type="submit">பதிவு செய்யுங்கள் · Register <span>→</span></button><div id="registration-status" class="registration-status" aria-live="polite"></div><p class="privacy-note">உங்கள் பதிவு விவரங்கள் போட்டி ஏற்பாட்டாளர்களுக்காக பாதுகாப்பாகச் சேமிக்கப்படும்.</p></form></div></section></main>
+<footer><a class="brand footer-brand" href="#home"><span class="brand-mark">✳</span><span>MAGI<span class="brand-light">BAN</span><small>CHRISTMAS GAMES · 2026</small></span></a><p>இந்த டிசம்பரில் மகிழ்ச்சியும் நட்பும் நிறையட்டும்.</p><a href="?dashboard=1" class="admin-link">ஏற்பாட்டாளர் பகுதி · Organizer dashboard</a></footer>
+<div id="dashboard" class="dash-overlay" hidden><div class="dash-box"><button class="close-dash" aria-label="Close dashboard">×</button><div class="dash-login"><div class="eyebrow"><span class="sparkle">✦</span> ஏற்பாட்டாளர் பகுதி · ORGANIZER ACCESS</div><h2>பதிவுகள் · Dashboard</h2><p>பதிவுகளைப் பார்க்க கடவுச்சொல்லை உள்ளிடுங்கள்.</p><form id="login-form"><label for="password">கடவுச்சொல் · Password</label><input id="password" type="password" autocomplete="current-password" required><button class="cta" type="submit">உள்நுழையுங்கள் · Sign in <span>→</span></button><div class="login-error" aria-live="polite"></div></form></div><div class="dash-content" hidden><div class="dash-top"><div><div class="eyebrow">ஏற்பாட்டாளர் DASHBOARD</div><h2>பதிவுகள் · Registrations</h2></div><button class="logout-btn">வெளியேறு · Sign out</button></div><div class="stats"><div class="stat"><span>மொத்தப் பதிவுகள் · PEOPLE</span><b id="total-count">0</b></div><div class="stat"><span>விளையாட்டுகள் · GAMES</span><b id="game-count">0</b></div><div class="stat"><span>ஜூனியர் / சீனியர்</span><b id="category-count">0 / 0</b></div></div><div class="dash-controls"><div><label for="game-filter">விளையாட்டு · Filter by game</label><select id="game-filter"><option value="">அனைத்தும் · All games</option></select></div><a class="cta export-btn" href="?action=api/export">CSV பதிவிறக்கம் · Download <span>↓</span></a></div><div class="table-wrap"><table><thead><tr><th>பெயர் · Name</th><th>விளையாட்டு · Game</th><th>பிரிவு · Category</th><th>தொடர்பு · Contact</th></tr></thead><tbody id="entry-list"></tbody></table><div id="empty-state" class="empty-state">இன்னும் பதிவுகள் இல்லை · No registrations yet.</div></div></div></div></div>
+<script src="app.js"></script></body></html>
