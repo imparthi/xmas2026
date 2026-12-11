@@ -57,6 +57,21 @@ async function loadEntries() {
   $('#total-count').textContent = entries.length;
   $('#game-count').textContent = Object.keys(result.games).length;
   $('#category-count').textContent = `${junior} / ${senior}`;
+  const genderCounts = { senior: { male: 0, female: 0 }, junior: { male: 0, female: 0 } };
+  let otherOrMissing = 0;
+  for (const { category, gender } of entries) {
+    if ((category === 'senior' || category === 'junior') && (gender === 'male' || gender === 'female')) {
+      genderCounts[category][gender]++;
+    } else {
+      otherOrMissing++;
+    }
+  }
+  for (const [category, counts] of Object.entries(genderCounts)) {
+    $(`#${category}-gender-count`).textContent = `${counts.male} / ${counts.female}`;
+  }
+  $('#other-gender-count').textContent = otherOrMissing;
+  $('#other-gender-summary').hidden = otherOrMissing === 0;
+  $('#missing-participant-details').hidden = entries.every(({ gender, age, parentName }) => gender && age && parentName);
   const filter = gameSelect.value;
   const rows = entries.flatMap((entry) => entry.games.filter((game) => !filter || filter === game).map((game) => ({entry,game})));
   const genderLabels = {
@@ -67,13 +82,19 @@ async function loadEntries() {
   };
   $('#entry-list').innerHTML = rows.map(({entry, game}) => `
     <tr role="row">
-      <td role="cell" data-label="பெயர் · Name"><span>${esc(entry.name)}</span></td>
+      <td class="participant-cell" role="cell" data-label="போட்டியாளர் · Participant">
+        <div>
+          <strong>${esc(entry.name)}</strong>
+          <dl class="dashboard-participant-details">
+            <div><dt>பாலினம் · Gender</dt><dd>${esc(genderLabels[entry.gender] ?? '—')}</dd></div>
+            <div><dt>வயது · Age</dt><dd>${esc(entry.age || '—')}</dd></div>
+            <div><dt>தாய் / தந்தை · Parent</dt><dd>${esc(entry.parentName || '—')}</dd></div>
+          </dl>
+        </div>
+      </td>
       <td role="cell" data-label="போட்டி · Game"><span>${esc(result.games[game] || game)}</span></td>
       <td role="cell" data-label="பிரிவு · Category"><span>${entry.category === 'junior' ? 'ஜூனியர் · Junior' : 'சீனியர் · Senior'}</span></td>
       <td role="cell" data-label="தொடர்பு · Contact"><span>${esc(entry.phone)}${entry.email ? `<br><small>${esc(entry.email)}</small>` : ''}</span></td>
-      <td role="cell" data-label="பாலினம் · Gender"><span>${esc(genderLabels[entry.gender] ?? '')}</span></td>
-      <td role="cell" data-label="வயது · Age"><span>${esc(entry.age)}</span></td>
-      <td role="cell" data-label="தாய் / தந்தை · Parent"><span>${esc(entry.parentName)}</span></td>
       <td role="cell" data-label="விதிமுறை ஒப்புதல் · Terms"><span>${entry.termsAccepted === true ? 'ஆம் · Yes' : ''}</span></td>
     </tr>
   `).join('');
