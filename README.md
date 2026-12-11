@@ -14,6 +14,17 @@ php -S 127.0.0.1:8000
 
 Open `http://127.0.0.1:8000`. The organizer dashboard is linked in the page footer. The password and encryption key must be configured in the web server environment too; do not commit them or place them in public files. Keep the encryption key unchanged, because it is needed to decrypt existing registrations.
 
+To configure a hashed dashboard password, run this in a private Bash terminal and enter the password when prompted:
+
+```bash
+read -rs -p 'Dashboard password: ' dashboard_password
+printf '\n'
+printf '%s' "$dashboard_password" | php -r 'echo password_hash(stream_get_contents(STDIN), PASSWORD_DEFAULT), PHP_EOL;'
+unset dashboard_password
+```
+
+Set the resulting hash as the PHP environment variable `DASHBOARD_PASSWORD_HASH`. It takes precedence over `DASHBOARD_PASSWORD`, which requires at least 12 characters when used directly. Keep `REGISTRATION_ENCRYPTION_KEY` set to its existing value when changing the dashboard password.
+
 ## Game names
 
 Edit `games.php` to change game labels. Six supplied names are included; the final two are placeholders and should be replaced when confirmed.

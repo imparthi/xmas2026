@@ -6,14 +6,25 @@ session_start();
 
 $action = $_GET['action'] ?? '';
 $dataFile = __DIR__ . '/data/registrations.enc';
-$password = getenv('DASHBOARD_PASSWORD') ?: '';
-$encryptionSecret = getenv('REGISTRATION_ENCRYPTION_KEY') ?: '';
 
 function jsonResponse(array $value, int $status = 200): never {
     http_response_code($status); header('Content-Type: application/json; charset=utf-8');
     echo json_encode($value, JSON_UNESCAPED_UNICODE); exit;
 }
-function adminReady(): bool { return strlen(getenv('DASHBOARD_PASSWORD') ?: '') >= 12 && strlen(getenv('REGISTRATION_ENCRYPTION_KEY') ?: '') >= 32; }
+function adminReady(): bool {
+    $hash = getenv('DASHBOARD_PASSWORD_HASH') ?: '';
+    $passwordConfigured = $hash !== ''
+        ? password_get_info($hash)['algo'] !== null
+        : strlen(getenv('DASHBOARD_PASSWORD') ?: '') >= 12;
+    return $passwordConfigured && strlen(getenv('REGISTRATION_ENCRYPTION_KEY') ?: '') >= 32;
+}
+
+function dashboardPasswordMatches(string $password): bool {
+    $hash = getenv('DASHBOARD_PASSWORD_HASH') ?: '';
+    return $hash !== ''
+        ? password_verify($password, $hash)
+        : hash_equals(getenv('DASHBOARD_PASSWORD') ?: '', $password);
+}
 function requireAdmin(): void { if (empty($_SESSION['admin'])) jsonResponse(['error' => 'Sign in to view this dashboard.'], 401); }
 function readEntries(string $file): array {
     if (!is_file($file)) return [];
@@ -57,9 +68,13 @@ function csvRows(string $contents): array {
 if (str_starts_with($action, 'api/')) {
     header('Cache-Control: no-store');
     if ($action === 'api/login' && $_SERVER['REQUEST_METHOD'] === 'POST') {
-        if (!adminReady()) jsonResponse(['error'=>'Dashboard setup is incomplete. Set DASHBOARD_PASSWORD and REGISTRATION_ENCRYPTION_KEY.'], 503);
+        if (!adminReady()) jsonResponse(['error'=>'Dashboard password or registration encryption is not configured.'], 503);
         $body = json_decode(file_get_contents('php://input'), true) ?: [];
-        if (!hash_equals(getenv('DASHBOARD_PASSWORD'), (string)($body['password'] ?? ''))) { usleep(350000); jsonResponse(['error'=>'That password did not match.'], 401); }
+        $submittedPassword = $body['password'] ?? null;
+        if (!is_string($submittedPassword) || !dashboardPasswordMatches($submittedPassword)) {
+            usleep(350000);
+            jsonResponse(['error'=>'That password did not match.'], 401);
+        }
         session_regenerate_id(true); $_SESSION['admin'] = true; jsonResponse(['ok'=>true]);
     }
     if ($action === 'api/logout' && $_SERVER['REQUEST_METHOD'] === 'POST') { $_SESSION = []; session_destroy(); jsonResponse(['ok'=>true]); }
