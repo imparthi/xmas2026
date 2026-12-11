@@ -12,3 +12,42 @@
 .event-instructions a { color: #f4d58f; white-space: nowrap; }
 .cta .next-label { font-size: inherit; }
 .back-link { color: var(--pine); font-size: 13px; }
+
+.registration-form input[type=number],
+.registration-form select {
+  width: 100%;
+  height: 48px;
+  border: 1px solid #dedfd7;
+  border-radius: 4px;
+  background: #fff;
+  padding: 0 14px;
+  font: 14px 'Noto Sans Tamil', 'DM Sans', sans-serif;
+  color: var(--ink);
+}
+.registration-form select:focus-visible {
+  outline: 2px solid #a47b32;
+}
+
+.registration-form .terms {
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  padding: 0 16px 16px;
+  font-size: 13px;
+  line-height: 1.8;
+}
+.terms legend { padding: 0 6px; }
+.terms p { margin-top: 0; }
+.terms ul { padding-inline-start: 20px; }
+.terms li { margin-bottom: 6px; }
+.terms-acknowledgment {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.terms-acknowledgment input {
+  flex: none;
+  margin-top: 4px;
+  accent-color: var(--pine);
+}

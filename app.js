@@ -8,7 +8,17 @@ $('#registration-form')?.addEventListener('submit', async (event) => {
   const status = $('#registration-status');
   const submit = form.querySelector('button[type="submit"]');
   const data = new FormData(form);
-  const payload = {name:data.get('name'), phone:data.get('phone'), email:data.get('email'), category:data.get('category'), games:data.getAll('games[]')};
+  const payload = {
+    name: data.get('name'),
+    gender: data.get('gender'),
+    age: data.get('age'),
+    parentName: data.get('parentName'),
+    phone: data.get('phone'),
+    email: data.get('email'),
+    category: data.get('category'),
+    games: data.getAll('games[]'),
+    termsAccepted: data.get('termsAccepted') === 'yes'
+  };
   status.textContent = 'பதிவு செய்கிறோம்… Registering…'; status.className = 'registration-status'; submit.disabled = true;
   try {
     const response = await fetch(api('register'), {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload)});
@@ -44,7 +54,24 @@ async function loadEntries() {
   $('#category-count').textContent = `${junior} / ${senior}`;
   const filter = gameSelect.value;
   const rows = entries.flatMap((entry) => entry.games.filter((game) => !filter || filter === game).map((game) => ({entry,game})));
-  $('#entry-list').innerHTML = rows.map(({entry,game}) => `<tr><td>${esc(entry.name)}</td><td>${esc(result.games[game] || game)}</td><td>${entry.category === 'junior' ? 'ஜூனியர் · Junior' : 'சீனியர் · Senior'}</td><td>${esc(entry.phone)}${entry.email ? `<br><small>${esc(entry.email)}</small>` : ''}</td></tr>`).join('');
+  const genderLabels = {
+    male: 'ஆண் · Male',
+    female: 'பெண் · Female',
+    other: 'பிற · Other',
+    'prefer-not-to-say': 'குறிப்பிட விருப்பமில்லை · Prefer not to say'
+  };
+  $('#entry-list').innerHTML = rows.map(({entry, game}) => `
+    <tr>
+      <td>${esc(entry.name)}</td>
+      <td>${esc(result.games[game] || game)}</td>
+      <td>${entry.category === 'junior' ? 'ஜூனியர் · Junior' : 'சீனியர் · Senior'}</td>
+      <td>${esc(entry.phone)}${entry.email ? `<br><small>${esc(entry.email)}</small>` : ''}</td>
+      <td>${esc(genderLabels[entry.gender] ?? '')}</td>
+      <td>${esc(entry.age)}</td>
+      <td>${esc(entry.parentName)}</td>
+      <td>${entry.termsAccepted === true ? 'ஆம் · Yes' : ''}</td>
+    </tr>
+  `).join('');
   $('#empty-state').hidden = rows.length > 0;
   const exportLink = $('.export-btn'); exportLink.href = `?action=api/export${filter ? `&game=${encodeURIComponent(filter)}` : ''}`;
 }

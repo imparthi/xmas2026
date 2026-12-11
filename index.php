@@ -33,6 +33,9 @@ function writeEntries(string $file, array $entries): void {
     if ($cipher === false) throw new RuntimeException('Could not encrypt registrations.');
     $tmp = $file . '.tmp'; file_put_contents($tmp, $nonce . $tag . $cipher, LOCK_EX); chmod($tmp, 0600); rename($tmp, $file);
 }
+function csvSafeText(string $value): string {
+    return preg_match('/^[[:space:]]*[=+@-]/', $value) ? "'" . $value : $value;
+}
 function games(): array { return require __DIR__ . '/games.php'; }
 function csvRows(string $contents): array {
     $contents = preg_replace('/^\xEF\xBB\xBF/', '', $contents) ?? $contents;
@@ -67,8 +70,38 @@ if (str_starts_with($action, 'api/')) {
         $name = trim((string)($body['name'] ?? '')); $phone = trim((string)($body['phone'] ?? '')); $email = trim((string)($body['email'] ?? ''));
         $category = trim((string)($body['category'] ?? '')); $selected = array_values(array_unique(array_map('strval', $body['games'] ?? [])));
         if (mb_strlen($name) < 2 || mb_strlen($name) > 100 || mb_strlen($phone) < 6 || mb_strlen($phone) > 30 || ($email !== '' && !filter_var($email, FILTER_VALIDATE_EMAIL)) || !in_array($category, ['junior','senior'], true) || count($selected) < 1 || count($selected) > 8) jsonResponse(['error'=>'பெயர், தொலைபேசி எண், பிரிவு மற்றும் குறைந்தது ஒரு விளையாட்டைச் சரிபார்க்கவும்.'], 400);
+        $gender = $body['gender'] ?? '';
+        $rawAge = $body['age'] ?? null;
+        $age = (is_string($rawAge) || is_int($rawAge))
+            ? filter_var($rawAge, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => 120]])
+            : false;
+        $parentName = is_string($body['parentName'] ?? null) ? trim($body['parentName']) : '';
+        if (!in_array($gender, ['male', 'female', 'other', 'prefer-not-to-say'], true) ||
+            $age === false || $parentName === '' || mb_strlen($parentName) > 100) {
+            jsonResponse(['error'=>'பாலினம், வயது மற்றும் தாய் / தந்தை பெயரைச் சரிபார்க்கவும். Please check gender, age, and parent name.'], 400);
+        }
+        if (($body['termsAccepted'] ?? false) !== true) {
+            jsonResponse(['error'=>'விதிமுறைகளைப் படித்து, ஒப்புதல் பெட்டியைத் தேர்வு செய்யவும். Please acknowledge the terms.'], 400);
+        }
         foreach ($selected as $game) if (!array_key_exists($game, games())) jsonResponse(['error'=>'தேர்ந்தெடுக்கப்பட்ட விளையாட்டைச் சரிபார்க்கவும்.'], 400);
-        try { $entries = readEntries($dataFile); $entries[] = ['id'=>bin2hex(random_bytes(8)), 'name'=>$name, 'phone'=>$phone, 'email'=>$email, 'category'=>$category, 'games'=>$selected, 'createdAt'=>date(DATE_ATOM)]; writeEntries($dataFile, $entries); jsonResponse(['ok'=>true]); }
+        try {
+            $entries = readEntries($dataFile);
+            $entries[] = [
+                'id' => bin2hex(random_bytes(8)),
+                'name' => $name,
+                'gender' => $gender,
+                'age' => $age,
+                'parentName' => $parentName,
+                'phone' => $phone,
+                'email' => $email,
+                'category' => $category,
+                'games' => $selected,
+                'termsAccepted' => true,
+                'createdAt' => date(DATE_ATOM),
+            ];
+            writeEntries($dataFile, $entries);
+            jsonResponse(['ok'=>true]);
+        }
         catch (Throwable $e) { jsonResponse(['error'=>'பதிவைச் சேமிக்க முடியவில்லை. மீண்டும் முயற்சிக்கவும்.'], 500); }
     }
     if ($action === 'api/entries') { requireAdmin(); try { jsonResponse(['entries'=>readEntries($dataFile),'games'=>games()]); } catch (Throwable $e) { jsonResponse(['error'=>$e->getMessage()], 500); } }
@@ -76,7 +109,28 @@ if (str_starts_with($action, 'api/')) {
         requireAdmin(); try { $entries = readEntries($dataFile); } catch (Throwable $e) { jsonResponse(['error'=>$e->getMessage()], 500); }
         $gameFilter = trim((string)($_GET['game'] ?? '')); if ($gameFilter !== '') $entries = array_values(array_filter($entries, static fn($e) => in_array($gameFilter, $e['games'], true)));
         header('Content-Type: text/csv; charset=utf-8'); header('Content-Disposition: attachment; filename="xmas-registrations.csv"');
-        $out = fopen('php://output', 'w'); fputcsv($out, ['Name','Phone','Email','Category','Game','Registered at']); foreach ($entries as $entry) foreach ($entry['games'] as $game) { if ($gameFilter !== '' && $game !== $gameFilter) continue; fputcsv($out, [$entry['name'],$entry['phone'],$entry['email'],$entry['category'],games()[$game] ?? $game,$entry['createdAt'] ?? '']); } fclose($out); exit;
+        $out = fopen('php://output', 'w');
+        fputcsv($out, ['Name', 'Phone', 'Email', 'Category', 'Game', 'Registered at', 'Gender', 'Age', 'Parent name', 'Terms acknowledged'], ',', '"', '');
+        $gameLabels = games();
+        foreach ($entries as $entry) {
+            foreach ($entry['games'] as $game) {
+                if ($gameFilter !== '' && $game !== $gameFilter) continue;
+                fputcsv($out, [
+                    csvSafeText($entry['name']),
+                    csvSafeText($entry['phone']),
+                    csvSafeText($entry['email']),
+                    $entry['category'],
+                    $gameLabels[$game] ?? $game,
+                    $entry['createdAt'] ?? '',
+                    $entry['gender'] ?? '',
+                    $entry['age'] ?? '',
+                    csvSafeText($entry['parentName'] ?? ''),
+                    ($entry['termsAccepted'] ?? false) ? 'Yes' : '',
+                ], ',', '"', '');
+            }
+        }
+        fclose($out);
+        exit;
     }
     jsonResponse(['error'=>'Unknown action.'], 404);
 }
@@ -105,10 +159,39 @@ if (str_starts_with($action, 'api/')) {
         <a class="back-link" href="./">← வழிமுறைகள் · Instructions</a>
         <h2>போட்டிப் பதிவு</h2>
     </div>
-    <div class="form-card"><div class="form-card-head"><div><span class="form-step">போட்டிப் பதிவு · REGISTRATION</span><h3>உங்கள் விவரங்களை உள்ளிடுங்கள்</h3></div><span class="form-holly">❋</span></div><form id="registration-form" class="registration-form"><label for="entrant-name">பெயர் <span>Name</span></label><input id="entrant-name" name="name" type="text" maxlength="100" placeholder="உங்கள் பெயர் / Your name" required><label for="entrant-phone">தொலைபேசி எண் <span>Phone number</span></label><input id="entrant-phone" name="phone" type="tel" maxlength="30" placeholder="உங்கள் தொடர்பு எண் / Contact number" required><label for="entrant-email">மின்னஞ்சல் <span>Email · விருப்பத்தேர்வு / optional</span></label><input id="entrant-email" name="email" type="email" maxlength="150" placeholder="name@example.com"><fieldset><legend>பிரிவு <span>Category</span></legend><div class="category-options"><label><input type="radio" name="category" value="junior" required><span>ஜூனியர் <small>Junior</small></span></label><label><input type="radio" name="category" value="senior"><span>சீனியர் <small>Senior</small></span></label></div></fieldset><fieldset><legend>விளையாட்டுகள் <span>Games · ஒன்றுக்கு மேல் தேர்வு செய்யலாம் / select all that apply</span></legend><div id="game-options" class="game-options"><?php foreach (games() as $id => $game): ?><label class="game-option"><input type="checkbox" name="games[]" value="<?= htmlspecialchars((string)$id, ENT_QUOTES) ?>"><span><?= htmlspecialchars($game, ENT_QUOTES) ?></span></label><?php endforeach; ?></div></fieldset><button class="cta submit-cta" type="submit">பதிவு செய்யுங்கள் · Register <span>→</span></button><div id="registration-status" class="registration-status" aria-live="polite"></div><p class="privacy-note">உங்கள் பதிவு விவரங்கள் போட்டி ஏற்பாட்டாளர்களுக்காக பாதுகாப்பாகச் சேமிக்கப்படும்.</p></form></div>
+    <div class="form-card"><div class="form-card-head"><div><span class="form-step">போட்டிப் பதிவு · REGISTRATION</span><h3>உங்கள் விவரங்களை உள்ளிடுங்கள்</h3></div><span class="form-holly">❋</span></div><form id="registration-form" class="registration-form"><label for="entrant-name">பெயர் <span>Name</span></label><input id="entrant-name" name="name" type="text" maxlength="100" placeholder="உங்கள் பெயர் / Your name" required>
+        <label for="entrant-gender">போட்டியாளரின் பாலினம் <span>Participant gender</span></label>
+        <select id="entrant-gender" name="gender" required>
+            <option value="">தேர்ந்தெடுக்கவும் · Select</option>
+            <option value="male">ஆண் · Male</option>
+            <option value="female">பெண் · Female</option>
+            <option value="other">பிற · Other</option>
+            <option value="prefer-not-to-say">குறிப்பிட விருப்பமில்லை · Prefer not to say</option>
+        </select>
+        <label for="entrant-age">போட்டியாளரின் வயது <span>Participant age in years</span></label>
+        <input id="entrant-age" name="age" type="number" inputmode="numeric" min="1" max="120" step="1" required>
+        <label for="entrant-parent">போட்டியாளரின் தாய் / தந்தை பெயர் <span>Mother’s or father’s name</span></label>
+        <input id="entrant-parent" name="parentName" type="text" maxlength="100" required>
+        <label for="entrant-phone">தொலைபேசி எண் <span>Phone number</span></label><input id="entrant-phone" name="phone" type="tel" maxlength="30" placeholder="உங்கள் தொடர்பு எண் / Contact number" required><label for="entrant-email">மின்னஞ்சல் <span>Email · விருப்பத்தேர்வு / optional</span></label><input id="entrant-email" name="email" type="email" maxlength="150" placeholder="name@example.com"><fieldset><legend>பிரிவு <span>Category</span></legend><div class="category-options"><label><input type="radio" name="category" value="junior" required><span>ஜூனியர் <small>Junior</small></span></label><label><input type="radio" name="category" value="senior"><span>சீனியர் <small>Senior</small></span></label></div></fieldset><fieldset><legend>விளையாட்டுகள் <span>Games · ஒன்றுக்கு மேல் தேர்வு செய்யலாம் / select all that apply</span></legend><div id="game-options" class="game-options"><?php foreach (games() as $id => $game): ?><label class="game-option"><input type="checkbox" name="games[]" value="<?= htmlspecialchars((string)$id, ENT_QUOTES) ?>"><span><?= htmlspecialchars($game, ENT_QUOTES) ?></span></label><?php endforeach; ?></div></fieldset>
+        <fieldset class="terms">
+            <legend>விதிமுறைகள் <span>Terms</span></legend>
+            <p>இந்த படிவத்தை சமர்ப்பிப்பதன் மூலம், நீங்கள் பின்வரும் விதிமுறைகளை ஒப்புக்கொள்கிறீர்கள்:</p>
+            <ul>
+                <li>நிகழ்ச்சி ஒருங்கிணைப்பாளர்கள் வழங்கும் அனைத்து விதிமுறைகளையும் வழிமுறைகளையும் நீங்கள் பின்பற்றுவீர்கள்.</li>
+                <li>தேர்ந்தெடுத்த விளையாட்டுகளில் பங்கேற்க நீங்கள் உடல்நலமாக தகுதியானவரென நீங்கள் உறுதிப்படுத்துகிறீர்கள்.</li>
+                <li>எந்த வகையான காயங்கள் அல்லது தனிப்பட்ட இழப்புகளுக்கு, ஏற்பாட்டாளர்கள் பொறுப்பல்ல என்பதை நீங்கள் புரிந்துகொள்ளுகிறீர்கள்.</li>
+                <li>விளையாட்டின் விதிகளை நேர்மையாகவும், பெருந்தன்மையுடனும், எதிராளியை மதித்து நடக்கும் பண்பைக் கடைபிடிப்பேன்.</li>
+                <li>தவறான நடத்தை காரணமாக, தகுதி நீக்கம் செய்யப்பட்டால் அதை முழுமனதுடன் ஏற்றுக்கொள்வேன்.</li>
+            </ul>
+            <label class="terms-acknowledgment">
+                <input type="checkbox" name="termsAccepted" value="yes" required>
+                நான் மேற்சொன்ன விதிமுறைகளை படித்து புரிந்துகொண்டேன்.
+            </label>
+        </fieldset>
+        <button class="cta submit-cta" type="submit">பதிவு செய்யுங்கள் · Register <span>→</span></button><div id="registration-status" class="registration-status" aria-live="polite"></div><p class="privacy-note">உங்கள் பதிவு விவரங்கள் போட்டி ஏற்பாட்டாளர்களுக்காக பாதுகாப்பாகச் சேமிக்கப்படும்.</p></form></div>
 </section>
 <?php endif; ?>
 </main>
 <footer><a class="brand footer-brand" href="./"><span class="brand-mark">✳</span><span>MAGI<span class="brand-light">BAN</span><small>CHRISTMAS GAMES · 2026</small></span></a><p>இந்த டிசம்பரில் மகிழ்ச்சியும் நட்பும் நிறையட்டும்.</p><a href="?dashboard=1" class="admin-link">ஏற்பாட்டாளர் பகுதி · Organizer dashboard</a></footer>
-<div id="dashboard" class="dash-overlay" hidden><div class="dash-box"><button class="close-dash" aria-label="Close dashboard">×</button><div class="dash-login"><div class="eyebrow"><span class="sparkle">✦</span> ஏற்பாட்டாளர் பகுதி · ORGANIZER ACCESS</div><h2>பதிவுகள் · Dashboard</h2><p>பதிவுகளைப் பார்க்க கடவுச்சொல்லை உள்ளிடுங்கள்.</p><form id="login-form"><label for="password">கடவுச்சொல் · Password</label><input id="password" type="password" autocomplete="current-password" required><button class="cta" type="submit">உள்நுழையுங்கள் · Sign in <span>→</span></button><div class="login-error" aria-live="polite"></div></form></div><div class="dash-content" hidden><div class="dash-top"><div><div class="eyebrow">ஏற்பாட்டாளர் DASHBOARD</div><h2>பதிவுகள் · Registrations</h2></div><button class="logout-btn">வெளியேறு · Sign out</button></div><div class="stats"><div class="stat"><span>மொத்தப் பதிவுகள் · PEOPLE</span><b id="total-count">0</b></div><div class="stat"><span>விளையாட்டுகள் · GAMES</span><b id="game-count">0</b></div><div class="stat"><span>ஜூனியர் / சீனியர்</span><b id="category-count">0 / 0</b></div></div><div class="dash-controls"><div><label for="game-filter">விளையாட்டு · Filter by game</label><select id="game-filter"><option value="">அனைத்தும் · All games</option></select></div><a class="cta export-btn" href="?action=api/export">CSV பதிவிறக்கம் · Download <span>↓</span></a></div><div class="table-wrap"><table><thead><tr><th>பெயர் · Name</th><th>விளையாட்டு · Game</th><th>பிரிவு · Category</th><th>தொடர்பு · Contact</th></tr></thead><tbody id="entry-list"></tbody></table><div id="empty-state" class="empty-state">இன்னும் பதிவுகள் இல்லை · No registrations yet.</div></div></div></div></div>
+<div id="dashboard" class="dash-overlay" hidden><div class="dash-box"><button class="close-dash" aria-label="Close dashboard">×</button><div class="dash-login"><div class="eyebrow"><span class="sparkle">✦</span> ஏற்பாட்டாளர் பகுதி · ORGANIZER ACCESS</div><h2>பதிவுகள் · Dashboard</h2><p>பதிவுகளைப் பார்க்க கடவுச்சொல்லை உள்ளிடுங்கள்.</p><form id="login-form"><label for="password">கடவுச்சொல் · Password</label><input id="password" type="password" autocomplete="current-password" required><button class="cta" type="submit">உள்நுழையுங்கள் · Sign in <span>→</span></button><div class="login-error" aria-live="polite"></div></form></div><div class="dash-content" hidden><div class="dash-top"><div><div class="eyebrow">ஏற்பாட்டாளர் DASHBOARD</div><h2>பதிவுகள் · Registrations</h2></div><button class="logout-btn">வெளியேறு · Sign out</button></div><div class="stats"><div class="stat"><span>மொத்தப் பதிவுகள் · PEOPLE</span><b id="total-count">0</b></div><div class="stat"><span>விளையாட்டுகள் · GAMES</span><b id="game-count">0</b></div><div class="stat"><span>ஜூனியர் / சீனியர்</span><b id="category-count">0 / 0</b></div></div><div class="dash-controls"><div><label for="game-filter">விளையாட்டு · Filter by game</label><select id="game-filter"><option value="">அனைத்தும் · All games</option></select></div><a class="cta export-btn" href="?action=api/export">CSV பதிவிறக்கம் · Download <span>↓</span></a></div><div class="table-wrap"><table><thead><tr><th>பெயர் · Name</th><th>விளையாட்டு · Game</th><th>பிரிவு · Category</th><th>தொடர்பு · Contact</th><th>பாலினம் · Gender</th><th>வயது · Age</th><th>தாய் / தந்தை பெயர் · Parent name</th><th>விதிமுறை ஒப்புதல் · Terms acknowledgment</th></tr></thead><tbody id="entry-list"></tbody></table><div id="empty-state" class="empty-state">இன்னும் பதிவுகள் இல்லை · No registrations yet.</div></div></div></div></div>
 <script src="app.js"></script></body></html>
