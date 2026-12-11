@@ -136,13 +136,14 @@ if (str_starts_with($action, 'api/')) {
 }
 ?>
 <!doctype html>
-<html lang="ta"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0c352b"><title>தேவணம்பாளையம் - கிறிஸ்துமஸ் பெருவிழா - 2026</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@600;700;800&display=swap" rel="stylesheet"><link rel="stylesheet" href="style.css"></head>
+<html lang="ta"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0c352b"><title>MAGIZHMAN</title><link rel="icon" type="image/jpeg" href="assets/magizhman-logo.jpg"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@600;700;800&display=swap" rel="stylesheet"><link rel="stylesheet" href="style.css"></head>
 <body>
-<div class="snow" aria-hidden="true"></div><header class="site-head"><a class="brand" href="./"><span class="brand-mark">✳</span><span>MAGI<span class="brand-light">BAN</span><small>CHRISTMAS GAMES · 2026</small></span></a><a class="head-link" href="?step=registration#register">பங்கேற்க · REGISTER <span>↗</span></a></header>
+<div class="snow" aria-hidden="true"></div><header class="site-head"><a class="brand" href="./"><img class="brand-logo" src="assets/magizhman-logo.jpg" alt="" width="44" height="44"><span>MAGIZHMAN<small>CHRISTMAS GAMES · 2026</small></span></a><a class="head-link" href="?step=registration#register">பங்கேற்க · REGISTER <span>↗</span></a></header>
 <main id="home">
 <?php if (!$showRegistration): ?>
 <section class="hero">
     <div class="hero-copy">
+        <img class="church-logo event-church-logo" src="assets/church-logo.png" alt="CSI எல்லிஸ் நினைவு நூற்றாண்டு தேவாலயச் சின்னம்" width="88" height="88">
         <h1 class="event-title">தேவணம்பாளையம் - <em>கிறிஸ்துமஸ் பெருவிழா - 2026</em></h1>
         <div class="hero-text event-instructions">
             <p><strong>காங்கேயம் - தேவணம்பாளையம்</strong>, CSI எல்லிஸ் நினைவு நூற்றாண்டு தேவாலயத்தின் கிறிஸ்துமஸ் பெருவிழா டிசம்பர் மாதம் 25 ஆம் நாள் நடைபெறுவதை ஒட்டி நடைபெறும் தனிநபர் மற்றும் அறிவுசார் போட்டிகளுக்கான பதிவு படிவம்.</p>
@@ -159,7 +160,7 @@ if (str_starts_with($action, 'api/')) {
         <a class="back-link" href="./">← வழிமுறைகள் · Instructions</a>
         <h2>போட்டிப் பதிவு</h2>
     </div>
-    <div class="form-card"><div class="form-card-head"><div><span class="form-step">போட்டிப் பதிவு · REGISTRATION</span><h3>உங்கள் விவரங்களை உள்ளிடுங்கள்</h3></div><span class="form-holly">❋</span></div><form id="registration-form" class="registration-form"><label for="entrant-name">பெயர் <span>Name</span></label><input id="entrant-name" name="name" type="text" maxlength="100" placeholder="உங்கள் பெயர் / Your name" required>
+    <div class="form-card"><div class="form-card-head"><div><span class="form-step">போட்டிப் பதிவு · REGISTRATION</span><h3>உங்கள் விவரங்களை உள்ளிடுங்கள்</h3></div><img class="church-logo" src="assets/church-logo.png" alt="CSI எல்லிஸ் நினைவு நூற்றாண்டு தேவாலயச் சின்னம்" width="56" height="56"></div><form id="registration-form" class="registration-form"><label for="entrant-name">பெயர் <span>Name</span></label><input id="entrant-name" name="name" type="text" maxlength="100" placeholder="உங்கள் பெயர் / Your name" required>
         <label for="entrant-gender">போட்டியாளரின் பாலினம் <span>Participant gender</span></label>
         <select id="entrant-gender" name="gender" required>
             <option value="">தேர்ந்தெடுக்கவும் · Select</option>
@@ -192,6 +193,6 @@ if (str_starts_with($action, 'api/')) {
 </section>
 <?php endif; ?>
 </main>
-<footer><a class="brand footer-brand" href="./"><span class="brand-mark">✳</span><span>MAGI<span class="brand-light">BAN</span><small>CHRISTMAS GAMES · 2026</small></span></a><p>இந்த டிசம்பரில் மகிழ்ச்சியும் நட்பும் நிறையட்டும்.</p><a href="?dashboard=1" class="admin-link">ஏற்பாட்டாளர் பகுதி · Organizer dashboard</a></footer>
+<footer><a class="brand footer-brand" href="./"><img class="brand-logo" src="assets/magizhman-logo.jpg" alt="" width="44" height="44"><span>MAGIZHMAN<small>CHRISTMAS GAMES · 2026</small></span></a><p>இந்த டிசம்பரில் மகிழ்ச்சியும் நட்பும் நிறையட்டும்.</p><a href="?dashboard=1" class="admin-link">ஏற்பாட்டாளர் பகுதி · Organizer dashboard</a></footer>
 <div id="dashboard" class="dash-overlay" hidden><div class="dash-box"><button class="close-dash" aria-label="Close dashboard">×</button><div class="dash-login"><div class="eyebrow"><span class="sparkle">✦</span> ஏற்பாட்டாளர் பகுதி · ORGANIZER ACCESS</div><h2>பதிவுகள் · Dashboard</h2><p>பதிவுகளைப் பார்க்க கடவுச்சொல்லை உள்ளிடுங்கள்.</p><form id="login-form"><label for="password">கடவுச்சொல் · Password</label><input id="password" type="password" autocomplete="current-password" required><button class="cta" type="submit">உள்நுழையுங்கள் · Sign in <span>→</span></button><div class="login-error" aria-live="polite"></div></form></div><div class="dash-content" hidden><div class="dash-top"><div><div class="eyebrow">ஏற்பாட்டாளர் DASHBOARD</div><h2>பதிவுகள் · Registrations</h2></div><button class="logout-btn">வெளியேறு · Sign out</button></div><div class="stats"><div class="stat"><span>மொத்தப் பதிவுகள் · PEOPLE</span><b id="total-count">0</b></div><div class="stat"><span>விளையாட்டுகள் · GAMES</span><b id="game-count">0</b></div><div class="stat"><span>ஜூனியர் / சீனியர்</span><b id="category-count">0 / 0</b></div></div><div class="dash-controls"><div><label for="game-filter">விளையாட்டு · Filter by game</label><select id="game-filter"><option value="">அனைத்தும் · All games</option></select></div><a class="cta export-btn" href="?action=api/export">CSV பதிவிறக்கம் · Download <span>↓</span></a></div><div class="table-wrap"><table role="table"><thead role="rowgroup"><tr role="row"><th>பெயர் · Name</th><th>விளையாட்டு · Game</th><th>பிரிவு · Category</th><th>தொடர்பு · Contact</th><th>பாலினம் · Gender</th><th>வயது · Age</th><th>தாய் / தந்தை பெயர் · Parent name</th><th>விதிமுறை ஒப்புதல் · Terms acknowledgment</th></tr></thead><tbody id="entry-list" role="rowgroup"></tbody></table><div id="empty-state" class="empty-state">இன்னும் பதிவுகள் இல்லை · No registrations yet.</div></div></div></div></div>
 <script src="app.js"></script></body></html>

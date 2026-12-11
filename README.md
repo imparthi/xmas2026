@@ -1,6 +1,6 @@
-# Magiban Christmas Games registration
+# MAGIZHMAN Christmas Games registration
 
-Tamil-first, bilingual registration website for the Magiban Christmas competition. It includes a public registration form and a password-protected organizer dashboard. Entrants can choose multiple games; dashboard totals count people once, while game filters and CSV exports list one row per selected person/game.
+Tamil-first, bilingual registration website for the MAGIZHMAN Christmas competition. It includes a public registration form and a password-protected organizer dashboard. Entrants can choose multiple games; dashboard totals count people once, while game filters and CSV exports list one row per selected person/game.
 
 ## Local preview
 
