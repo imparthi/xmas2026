@@ -12,7 +12,7 @@ export REGISTRATION_ENCRYPTION_KEY='use-a-different-random-secret-at-least-32-ch
 php -S 127.0.0.1:8000
 ```
 
-Open `http://127.0.0.1:8000`. The organizer dashboard is linked in the page footer. The password and encryption key must be configured in the web server environment too; do not commit them or place them in public files. Keep the encryption key unchanged, because it is needed to decrypt existing registrations.
+Open `http://127.0.0.1:8000`. Use the Dashboard link in the header. Keep the encryption key unchanged so existing registrations can still be decrypted.
 
 To configure a hashed dashboard password, run this in a private Bash terminal and enter the password when prompted:
 
@@ -31,6 +31,14 @@ Edit `games.php` to change game labels. Six supplied names are included; the fin
 
 ## Deployment and domain
 
-Deploy the PHP files to a PHP 8.1+ web host, configure both environment secrets in that host's control panel, enable HTTPS, and point `magiban.com` to the host using the DNS records supplied by the hosting provider. Keep the `data` directory writable by PHP; Apache access is denied with its `.htaccess` file. For Nginx or another server, also configure a rule that denies web access to `/data/`. Back up `data/registrations.enc` securely. The file is encrypted with AES-256-GCM; dashboard access uses a server-side session and an HTTP-only, SameSite cookie.
+On Hostinger, deploy the app directly into `public_html`. If the settings are unavailable through PHP's environment, create `magiban-private.php` alongside `public_html` in File Manager. The site loads it automatically:
 
-This workspace does not have the domain registrar or hosting credentials, so the domain is not connected or published from here.
+```php
+<?php
+putenv('DASHBOARD_PASSWORD_HASH=PASTE_FULL_HASH_HERE');
+putenv('REGISTRATION_ENCRYPTION_KEY=PASTE_EXISTING_OR_NEW_KEY_HERE');
+```
+
+Paste the full hash, including its dollar signs. If this is the first setup and no registration key exists, generate one with `openssl rand -hex 32`. Keep this file outside `public_html` and out of Git. If the Dashboard still reports an incomplete setup, check the filename and folder, confirm the host has deployed the latest commit, and check that PHP can read the file.
+
+Enable HTTPS and keep the `data` directory writable by PHP. Its `.htaccess` file denies web access on Apache. For another server, configure an equivalent rule for `/data/`. Back up `data/registrations.enc` securely. The file is encrypted with AES-256-GCM. Dashboard access uses a server-side session and an HTTP-only, SameSite cookie.

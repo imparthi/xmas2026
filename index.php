@@ -1,5 +1,12 @@
 <?php
 declare(strict_types=1);
+
+// On Hostinger, keep the server's settings beside public_html.
+$privateConfig = dirname(__DIR__) . '/magiban-private.php';
+if (is_readable($privateConfig)) {
+    require_once $privateConfig;
+}
+
 session_name('xmas_competition');
 session_set_cookie_params(['httponly' => true, 'secure' => !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off', 'samesite' => 'Strict', 'path' => '/']);
 session_start();
