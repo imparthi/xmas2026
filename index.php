@@ -135,14 +135,18 @@ if (str_starts_with($action, 'api/')) {
 }
 ?>
 <!doctype html>
-<html lang="ta"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0c352b"><title>MAGIZHMAN</title><link rel="icon" type="image/png" href="assets/church-logo.png"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@600;700;800&display=swap" rel="stylesheet"><link rel="stylesheet" href="style.css"></head>
+<html lang="ta"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#075985"><title>MAGIZHMAN</title><link rel="icon" type="image/png" href="assets/church-logo.png"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@600;700;800&display=swap" rel="stylesheet"><link rel="stylesheet" href="style.css"></head>
 <body>
-<div class="snow" aria-hidden="true"></div><header class="site-head"><a class="brand" href="./"><img class="brand-logo" src="assets/church-logo.png" alt="" width="44" height="44"><span>MAGIZHMAN<small>CHRISTMAS GAMES · 2026</small></span></a><nav class="site-nav" aria-label="Site navigation">
+<header class="site-head"><a class="brand" href="./"><img class="brand-logo" src="assets/church-logo.png" alt="" width="44" height="44"><span>MAGIZHMAN<small>CHRISTMAS GAMES · 2026</small></span></a><nav class="site-nav" aria-label="Site navigation">
     <a class="head-link" href="#register">பதிவு <span lang="en">Register</span></a>
     <a class="head-link header-dashboard admin-link" href="?dashboard=1">ஏற்பாட்டாளர் <span lang="en">Dashboard</span></a>
 </nav></header>
 <main id="home">
 <section class="hero festival-hero">
+    <div class="hero-snow" aria-hidden="true">
+        <span>❄︎</span><span>❅</span><span>❆</span><span>❄︎</span><span>❅</span><span>❆</span>
+        <span>❅</span><span>❄︎</span><span>❆</span><span>❅</span><span>❆</span><span>❄︎</span>
+    </div>
     <div class="hero-copy">
         <div class="festival-identity">
             <img class="church-logo event-church-logo" src="assets/church-logo.png" alt="CSI எல்லிஸ் நினைவு நூற்றாண்டு தேவாலயச் சின்னம்" width="88" height="88">
@@ -158,8 +162,9 @@ if (str_starts_with($action, 'api/')) {
         <a class="cta" href="#register"><span class="next-label">அடுத்து · <b lang="en">Next</b></span><span aria-hidden="true">→</span></a>
     </div>
     <div class="hero-art festival-art" aria-hidden="true">
-        <img src="assets/christmas-star.jpg" alt="" fetchpriority="high">
-        <span class="festival-glint">✦</span>
+        <span class="festival-star"></span>
+        <span class="festival-glint festival-glint-top">✦</span>
+        <span class="festival-glint festival-glint-bottom">✦</span>
     </div>
 </section>
 <section class="register-section festival-registration" id="register">
