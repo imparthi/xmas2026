@@ -223,7 +223,6 @@ if (str_starts_with($action, 'api/')) {
         <h2>போட்டிப் பதிவு</h2>
         <p>தேவணம்பாளையம் · 25 டிசம்பர் 2026</p>
         <p>ஆங்கிலம் அல்லது தமிழ் மொழியில் உங்கள் விபரங்களை பதிவுசெய்யலாம்.</p>
-        <p><strong>கலை மற்றும் கைவினைப் பொருட்கள் அரங்கு <span lang="en">· Art &amp; Craft Stall</span></strong></p>
         <a class="registration-contact" href="tel:+919620073200">பார்த்திபன் · 9620073200</a>
         <aside class="competition-instructions" aria-labelledby="competition-instructions-title">
             <h3 id="competition-instructions-title">போட்டி வழிமுறைகள் <span lang="en">Competition instructions</span></h3>
@@ -240,6 +239,9 @@ if (str_starts_with($action, 'api/')) {
             <p>இப்போதே வாட்ஸ்அப்பில் அனுப்பலாம். <strong><time datetime="2026-12-25T11:00:00+05:30">டிசம்பர் 25, 2026 காலை 11 மணிக்கு</time> முன்</strong> அனுப்ப வேண்டும்.</p>
             <p lang="en">You can start sending entries now. Submit them on WhatsApp <strong>before 11:00 AM IST on 25 December 2026</strong>.</p>
             <a class="cta" href="https://wa.me/919620073200">வாட்ஸ்அப்பில் அனுப்புங்கள் <span lang="en">WhatsApp 9620073200</span></a>
+            <h4>கலை மற்றும் கைவினைப் பொருட்கள் அரங்கு <span lang="en">Art &amp; Craft Stall</span></h4>
+            <p>உங்கள் கலைப் படைப்புகளையும் கைவினைப் பொருட்களையும் இப்போதே உருவாக்கத் தொடங்கலாம். கிறிஸ்துமஸ் நாளான டிசம்பர் 25 அன்று அவற்றை அரங்கில் காட்சிப்படுத்தலாம் அல்லது விற்பனை செய்யலாம்.</p>
+            <p lang="en">Start making your arts and crafts now. On Christmas Day, 25 December, you can showcase or sell them at the stall.</p>
         </aside>
     </div>
     <div class="form-card"><div class="form-card-head"><div><h3>உங்கள் விவரங்கள்</h3></div><img class="church-logo" src="assets/church-logo.png" alt="CSI எல்லிஸ் நினைவு நூற்றாண்டு தேவாலயச் சின்னம்" width="56" height="56"></div>
