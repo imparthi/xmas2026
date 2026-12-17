@@ -54,6 +54,14 @@ function csvSafeText(string $value): string {
     return preg_match('/^[[:space:]]*[=+@-]/', $value) ? "'" . $value : $value;
 }
 function games(): array { return require __DIR__ . '/games.php'; }
+
+function recordedGameLabels(): array {
+    return games() + [
+        'tableau' => 'திருமறை திருக்காட்சி - மாறுவேட போட்டி',
+        'game-7' => 'விளையாட்டு 7 · Game 7 (பெயர் பின்னர் சேர்க்கப்படும்)',
+        'game-8' => 'விளையாட்டு 8 · Game 8 (பெயர் பின்னர் சேர்க்கப்படும்)',
+    ];
+}
 function csvRows(string $contents): array {
     $contents = preg_replace('/^\xEF\xBB\xBF/', '', $contents) ?? $contents;
     $lines = preg_split('/\r\n|\n|\r/', trim($contents)); if (!$lines || count($lines) < 2) return [];
@@ -90,7 +98,7 @@ if (str_starts_with($action, 'api/')) {
         $body = json_decode(file_get_contents('php://input'), true) ?: [];
         $name = trim((string)($body['name'] ?? '')); $phone = trim((string)($body['phone'] ?? '')); $email = trim((string)($body['email'] ?? ''));
         $category = trim((string)($body['category'] ?? '')); $selected = array_values(array_unique(array_map('strval', $body['games'] ?? [])));
-        if (mb_strlen($name) < 2 || mb_strlen($name) > 100 || mb_strlen($phone) < 6 || mb_strlen($phone) > 30 || ($email !== '' && !filter_var($email, FILTER_VALIDATE_EMAIL)) || !in_array($category, ['junior','senior'], true) || count($selected) < 1 || count($selected) > 8) jsonResponse(['error'=>'பெயர், தொலைபேசி எண், பிரிவு மற்றும் குறைந்தது ஒரு விளையாட்டைச் சரிபார்க்கவும்.'], 400);
+        if (mb_strlen($name) < 2 || mb_strlen($name) > 100 || mb_strlen($phone) < 6 || mb_strlen($phone) > 30 || ($email !== '' && !filter_var($email, FILTER_VALIDATE_EMAIL)) || !in_array($category, ['junior','senior'], true) || count($selected) < 1) jsonResponse(['error'=>'பெயர், தொலைபேசி எண், பிரிவு மற்றும் குறைந்தது ஒரு விளையாட்டைச் சரிபார்க்கவும்.'], 400);
         $gender = $body['gender'] ?? '';
         $rawAge = $body['age'] ?? null;
         $age = (is_string($rawAge) || is_int($rawAge))
@@ -104,7 +112,12 @@ if (str_starts_with($action, 'api/')) {
         if (($body['termsAccepted'] ?? false) !== true) {
             jsonResponse(['error'=>'விதிமுறைகளைப் படித்து, ஒப்புதல் பெட்டியைத் தேர்வு செய்யவும். Please acknowledge the terms.'], 400);
         }
-        foreach ($selected as $game) if (!array_key_exists($game, games())) jsonResponse(['error'=>'தேர்ந்தெடுக்கப்பட்ட விளையாட்டைச் சரிபார்க்கவும்.'], 400);
+        $activeGames = games();
+        foreach ($selected as $game) {
+            if (!array_key_exists($game, $activeGames)) {
+                jsonResponse(['error'=>'தேர்ந்தெடுக்கப்பட்ட விளையாட்டைச் சரிபார்க்கவும்.'], 400);
+            }
+        }
         try {
             $entries = readEntries($dataFile);
             $entries[] = [
@@ -125,14 +138,30 @@ if (str_starts_with($action, 'api/')) {
         }
         catch (Throwable $e) { jsonResponse(['error'=>'பதிவைச் சேமிக்க முடியவில்லை. மீண்டும் முயற்சிக்கவும்.'], 500); }
     }
-    if ($action === 'api/entries') { requireAdmin(); try { jsonResponse(['entries'=>readEntries($dataFile),'games'=>games()]); } catch (Throwable $e) { jsonResponse(['error'=>$e->getMessage()], 500); } }
+    if ($action === 'api/entries') {
+        requireAdmin();
+        try {
+            $entries = readEntries($dataFile);
+            $activeGames = games();
+            $gameLabels = recordedGameLabels();
+            $dashboardGames = $activeGames;
+            foreach ($entries as $entry) {
+                foreach ($entry['games'] as $game) {
+                    $dashboardGames[$game] ??= $gameLabels[$game] ?? $game;
+                }
+            }
+            jsonResponse(['entries' => $entries, 'games' => $dashboardGames, 'activeGameCount' => count($activeGames)]);
+        } catch (Throwable $e) {
+            jsonResponse(['error' => $e->getMessage()], 500);
+        }
+    }
     if ($action === 'api/export') {
         requireAdmin(); try { $entries = readEntries($dataFile); } catch (Throwable $e) { jsonResponse(['error'=>$e->getMessage()], 500); }
         $gameFilter = trim((string)($_GET['game'] ?? '')); if ($gameFilter !== '') $entries = array_values(array_filter($entries, static fn($e) => in_array($gameFilter, $e['games'], true)));
         header('Content-Type: text/csv; charset=utf-8'); header('Content-Disposition: attachment; filename="xmas-registrations.csv"');
         $out = fopen('php://output', 'w');
         fputcsv($out, ['Name', 'Phone', 'Email', 'Category', 'Game', 'Registered at', 'Gender', 'Age', 'Parent name', 'Terms acknowledged'], ',', '"', '');
-        $gameLabels = games();
+        $gameLabels = recordedGameLabels();
         foreach ($entries as $entry) {
             foreach ($entry['games'] as $game) {
                 if ($gameFilter !== '' && $game !== $gameFilter) continue;
@@ -195,6 +224,22 @@ if (str_starts_with($action, 'api/')) {
         <p>தேவணம்பாளையம் · 25 டிசம்பர் 2026</p>
         <p>ஆங்கிலம் அல்லது தமிழ் மொழியில் உங்கள் விபரங்களை பதிவுசெய்யலாம்.</p>
         <a class="registration-contact" href="tel:+919620073200">பார்த்திபன் · 9620073200</a>
+        <aside class="competition-instructions" aria-labelledby="competition-instructions-title">
+            <h3 id="competition-instructions-title">போட்டி வழிமுறைகள் <span lang="en">Competition instructions</span></h3>
+            <p>போட்டிகள் நடைபெறும் நேரம் விழா நாளில் முடிவு செய்யப்படும்.</p>
+            <p lang="en">Competition times will be decided on the festival day.</p>
+            <h4>நம்ம ஊரு ரீல்ஸ் <span lang="en">Photography &amp; video</span></h4>
+            <p>கீழே உள்ள கருப்பொருள்களில் ஏதேனும் ஒன்றில் உங்கள் புகைப்படங்கள் அல்லது காணொளிகளை அனுப்பலாம்.</p>
+            <p lang="en">Submit your photos or videos under any one of these themes.</p>
+            <ul>
+                <li>இயற்கை <span lang="en">Nature</span></li>
+                <li>பசுமையான நினைவுகள் <span lang="en">Nostalgia</span></li>
+                <li>மக்கள் <span lang="en">People</span></li>
+            </ul>
+            <p>இப்போதே வாட்ஸ்அப்பில் அனுப்பலாம். <strong><time datetime="2026-12-25T11:00:00+05:30">டிசம்பர் 25, 2026 காலை 11 மணிக்கு</time> முன்</strong> அனுப்ப வேண்டும்.</p>
+            <p lang="en">You can start sending entries now. Submit them on WhatsApp <strong>before 11:00 AM IST on 25 December 2026</strong>.</p>
+            <a class="cta" href="https://wa.me/919620073200">வாட்ஸ்அப்பில் அனுப்புங்கள் <span lang="en">WhatsApp 9620073200</span></a>
+        </aside>
     </div>
     <div class="form-card"><div class="form-card-head"><div><h3>உங்கள் விவரங்கள்</h3></div><img class="church-logo" src="assets/church-logo.png" alt="CSI எல்லிஸ் நினைவு நூற்றாண்டு தேவாலயச் சின்னம்" width="56" height="56"></div>
     <form id="registration-form" class="registration-form">

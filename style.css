@@ -432,6 +432,45 @@
 }
 .dashboard-participant-details dt { color: var(--muted); }
 .dashboard-participant-details dd::before { content: ': '; }
+
+.competition-instructions {
+  margin-top: 18px;
+  padding: 18px;
+  border: 1px solid #bbd2e1;
+  border-radius: 12px;
+  background: #edf7fc;
+  overflow-wrap: anywhere;
+}
+.competition-instructions h3,
+.competition-instructions h4 {
+  margin: 0 0 8px;
+  color: var(--sea);
+}
+.competition-instructions h4 { margin-top: 16px; }
+.competition-instructions h3 span,
+.competition-instructions h4 span {
+  display: block;
+  font-size: 12px;
+}
+.competition-instructions p,
+.competition-instructions ul {
+  font-size: 13px;
+  line-height: 1.7;
+}
+.competition-instructions p { margin: 8px 0; }
+.competition-instructions ul { padding-inline-start: 20px; }
+.competition-instructions li span::before { content: ' · '; }
+.competition-instructions .cta {
+  display: inline-grid;
+  gap: 4px;
+  margin-top: 8px;
+  background: var(--sea);
+  color: #fff;
+  line-height: 1.5;
+}
+.competition-instructions .cta:hover { background: var(--sea-dark); }
+.competition-instructions .cta span { font-size: 12px; line-height: inherit; }
+
 @media (max-width: 760px) {
   .dash-content .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .table-wrap tbody .participant-cell {

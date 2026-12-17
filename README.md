@@ -27,7 +27,7 @@ Set the resulting hash as the PHP environment variable `DASHBOARD_PASSWORD_HASH`
 
 ## Game names
 
-Edit `games.php` to change game labels. Six supplied names are included; the final two are placeholders and should be replaced when confirmed.
+Edit `games.php` to change the six competitions offered on the registration form. Keep retired game IDs in `recordedGameLabels()` so existing entries can still be viewed and exported under their original competition.
 
 ## Deployment and domain
 

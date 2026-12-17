@@ -55,7 +55,7 @@ async function loadEntries() {
   const junior = entries.filter((entry) => entry.category === 'junior').length;
   const senior = entries.filter((entry) => entry.category === 'senior').length;
   $('#total-count').textContent = entries.length;
-  $('#game-count').textContent = Object.keys(result.games).length;
+  $('#game-count').textContent = result.activeGameCount ?? Object.keys(result.games).length;
   $('#category-count').textContent = `${junior} / ${senior}`;
   const genderCounts = { senior: { male: 0, female: 0 }, junior: { male: 0, female: 0 } };
   let otherOrMissing = 0;
