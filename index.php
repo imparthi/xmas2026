@@ -223,6 +223,7 @@ if (str_starts_with($action, 'api/')) {
         <h2>போட்டிப் பதிவு</h2>
         <p>தேவணம்பாளையம் · 25 டிசம்பர் 2026</p>
         <p>ஆங்கிலம் அல்லது தமிழ் மொழியில் உங்கள் விபரங்களை பதிவுசெய்யலாம்.</p>
+        <p><strong>கலை மற்றும் கைவினைப் பொருட்கள் அரங்கு <span lang="en">· Art &amp; Craft Stall</span></strong></p>
         <a class="registration-contact" href="tel:+919620073200">பார்த்திபன் · 9620073200</a>
         <aside class="competition-instructions" aria-labelledby="competition-instructions-title">
             <h3 id="competition-instructions-title">போட்டி வழிமுறைகள் <span lang="en">Competition instructions</span></h3>
